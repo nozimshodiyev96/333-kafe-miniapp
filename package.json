@@ -1,0 +1,7 @@
+{
+  "name": "cafe333-miniapp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "333 Cafe — Telegram Mini App orqali buyurtma",
+  "engines": { "node": ">=18" }
+}
