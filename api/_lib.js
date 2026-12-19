@@ -75,7 +75,10 @@ async function ordersChat() {
   if (ordersChatCache) return ordersChatCache;
   const id = String(process.env.ORDERS_CHAT_ID || '');
   try {
-    await tg('getChat', { chat_id: id });
+    const chat = await tg('getChat', { chat_id: id });
+    // Oddiy guruh supergroupga aylangan bo'lsa ham getChat ishlayveradi;
+    // haqiqiy holatni yuborish urinishi (typing) ko'rsatadi.
+    if (chat && chat.type === 'group') await tg('sendChatAction', { chat_id: id, action: 'typing' });
     ordersChatCache = id;
   } catch (e) {
     if (e.params && e.params.migrate_to_chat_id) {
