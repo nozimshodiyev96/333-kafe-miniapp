@@ -60,9 +60,34 @@ async function tg(method, params) {
     body: JSON.stringify(params || {})
   });
   const j = await r.json().catch(() => ({}));
-  if (!j.ok) throw new Error(`${method}: ${j.description || r.status}`);
+  if (!j.ok) {
+    const err = new Error(`${method}: ${j.description || r.status}`);
+    err.params = j.parameters || {};
+    throw err;
+  }
   return j.result;
 }
+
+// Buyurtmalar guruhi ID si. Guruh "supergroup"ga aylansa (masalan, a'zo qo'shilganda),
+// Telegram yangi ID beradi — bu funksiya uni avtomatik topadi va eslab qoladi.
+let ordersChatCache = null;
+async function ordersChat() {
+  if (ordersChatCache) return ordersChatCache;
+  const id = String(process.env.ORDERS_CHAT_ID || '');
+  try {
+    await tg('getChat', { chat_id: id });
+    ordersChatCache = id;
+  } catch (e) {
+    if (e.params && e.params.migrate_to_chat_id) {
+      ordersChatCache = String(e.params.migrate_to_chat_id);
+      console.warn('ORDERS_CHAT_ID guruhi supergroupga aylangan. Yangi ID:', ordersChatCache);
+    } else {
+      throw e;
+    }
+  }
+  return ordersChatCache;
+}
+function setOrdersChat(id) { ordersChatCache = String(id); }
 
 function baseUrl(req) {
   if (process.env.WEBAPP_URL) return process.env.WEBAPP_URL.replace(/\/+$/, '');
@@ -101,5 +126,5 @@ function staffKeyboard(current, userId, orderId, lang, type) {
 
 module.exports = {
   MENU, C, verifyInitData, webhookSecret, findLine, lineName, unitLabel, deliveryFee,
-  esc, fmt, tg, baseUrl, STATUS, staffKeyboard
+  esc, fmt, tg, baseUrl, STATUS, staffKeyboard, ordersChat, setOrdersChat
 };

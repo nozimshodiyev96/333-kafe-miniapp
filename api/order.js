@@ -86,12 +86,22 @@ async function handler(req, res) {
   catch (e) { return res.status(400).json({ ok: false, error: e.message }); }
 
   const id = Date.now().toString(36).slice(-5).toUpperCase();
+  const staffMsg = (chatId) => L.tg('sendMessage', {
+    chat_id: chatId, text: staffMessage(order, id, user), parse_mode: 'HTML',
+    disable_web_page_preview: true,
+    reply_markup: user.id ? L.staffKeyboard(null, user.id, id, order.lang, order.type) : undefined
+  });
   try {
-    await L.tg('sendMessage', {
-      chat_id: ORDERS_CHAT_ID, text: staffMessage(order, id, user), parse_mode: 'HTML',
-      disable_web_page_preview: true,
-      reply_markup: user.id ? L.staffKeyboard(null, user.id, id, order.lang, order.type) : undefined
-    });
+    try {
+      await staffMsg(await L.ordersChat());
+    } catch (e) {
+      // guruh shu payt supergroupga aylangan bo'lsa — yangi ID bilan qayta yuboramiz
+      if (e.params && e.params.migrate_to_chat_id) {
+        L.setOrdersChat(e.params.migrate_to_chat_id);
+        console.warn('ORDERS_CHAT_ID yangi ID:', e.params.migrate_to_chat_id);
+        await staffMsg(e.params.migrate_to_chat_id);
+      } else throw e;
+    }
   } catch (e) {
     console.error(e);
     return res.status(502).json({ ok: false, error: 'send_failed' });

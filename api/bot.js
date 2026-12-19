@@ -39,8 +39,10 @@ async function onCallback(cq) {
   const data = cq.data || '';
   if (data === 'noop') return L.tg('answerCallbackQuery', { callback_query_id: cq.id });
   const m = /^s:([arcd]):(\d+):([A-Z0-9]+):([ur])([pd])$/.exec(data);
-  const ordersChat = String(process.env.ORDERS_CHAT_ID || '');
-  if (!m || !cq.message || String(cq.message.chat.id) !== ordersChat) {
+  const envChat = String(process.env.ORDERS_CHAT_ID || '');
+  const ordersChat = await L.ordersChat().catch(() => envChat);
+  const chatId = cq.message ? String(cq.message.chat.id) : '';
+  if (!m || !cq.message || (chatId !== ordersChat && chatId !== envChat)) {
     return L.tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Ruxsat yo\'q' });
   }
   const [, code, userId, orderId, l, t] = m;
